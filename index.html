@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis marcadores</title>
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marcadores">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0a2540,#071a2e);--panel:light-dark(#11335a,#0d2848);--line:light-dark(#24507f,#1d4370);--ink:#fff;--soft:#b9d3ea;--sky:#8fd3ff;--pink:#ff5c8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input,textarea,select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#06192d;color:#fff;padding:10px 12px}
+a{color:var(--sky)}
+.hide{display:none!important}
+body:not(.con-obs) .obs{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-weight:300;font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
+.sub{color:var(--soft);margin:6px 0 0;font-size:15px}
+.stat{display:flex;gap:18px}
+.stat b{display:block;font-size:30px;font-weight:300;line-height:1}
+.stat span{font-size:13px;color:var(--soft)}
+.stat .p b{color:var(--pink)}
+</style>
+<header>
+  <div>
+    <h1>Mis marcadores</h1>
+    <p class="sub" id="sync">Cargando…</p>
+  </div>
+  <div class="stat">
+    <div class="p obs"><b id="nPend">0</b><span>sin enviar a Obsidian</span></div>
+    <div><b id="nTot">0</b><span>en total</span></div>
+  </div>
+</header>
+
+<style>
+.add{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}}
+label{font-size:13px;color:var(--soft);display:grid;gap:4px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pri{background:var(--pink);border-color:var(--pink);color:#0a2540;font-weight:700}
+.ghost{background:transparent}
+textarea{min-height:70px;resize:vertical}
+.msg{font-size:14px;color:var(--sky)}
+</style>
+<style>
+.rapido{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.rapido input{flex:1;border:2px solid var(--pink);font-size:17px;min-height:52px}
+</style>
+<div class="rapido">
+  <input id="rap" type="url" inputmode="url" placeholder="Pega aquí un enlace y se guarda al instante" aria-label="Guardado rápido: pega un enlace" autocomplete="off">
+</div>
+<form class="add" id="f">
+  <div class="row">
+    <label>Enlace<input id="fUrl" type="url" inputmode="url" placeholder="https://…" required autocomplete="off"></label>
+    <label>Etiquetas (separadas por comas)<input id="fTags" placeholder="biología, 2BAT" autocomplete="off"></label>
+  </div>
+  <label>Título (si lo dejas vacío, se usa la web)<input id="fTit" autocomplete="off"></label>
+  <label>Nota breve<textarea id="fNota" placeholder="Por qué lo guardo, para qué clase…"></textarea></label>
+  <div class="acts">
+    <button class="pri" type="submit" id="fBtn">Guardar marcador</button>
+    <button class="ghost hide" type="button" id="fCancel">Cancelar edición</button>
+    <button class="ghost" type="button" id="bLote">Pegar varios enlaces</button>
+    <span class="msg" id="fMsg" role="status"></span>
+  </div>
+  <div id="lote" class="hide" style="display:grid;gap:8px">
+    <label>Un enlace por línea<textarea id="loteTxt" placeholder="https://…&#10;https://…"></textarea></label>
+    <div class="acts"><button type="button" id="loteOk">Añadir todos</button></div>
+  </div>
+</form>
+
+<style>
+.tabs{display:flex;gap:6px;margin:22px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--soft);font-weight:600;padding:0 12px}
+.tabs button.on{color:#fff;border-bottom-color:var(--pink)}
+</style>
+<div class="tabs" role="tablist">
+  <button type="button" role="tab" id="tLista" class="on" aria-selected="true">Lista</button>
+  <button type="button" role="tab" id="tEtq" aria-selected="false">Por etiquetas</button>
+</div>
+<div id="vLista">
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 10px;align-items:center}
+.tools input{flex:1 1 220px;width:auto}
+.tools select{flex:0 1 170px;width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{min-height:34px;padding:0 12px;border-radius:99px;font-size:14px}
+.chip.on{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:600}
+</style>
+<div class="tools">
+  <input id="q" type="search" placeholder="Buscar en títulos, notas y enlaces">
+  <select id="est" class="obs" aria-label="Estado">
+    <option value="todos" selected>Todos</option>
+    <option value="pendiente">Sin enviar a Obsidian</option>
+    <option value="exportado">Enviados a Obsidian</option>
+  </select>
+</div>
+<div class="chips" id="chips"></div>
+
+<style>
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}
+body.con-obs li.exp{opacity:.72}
+.t{font-weight:600;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.t a{color:#fff;text-decoration:none}.t a:hover{text-decoration:underline}
+.meta{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 12px}
+.meta .st{color:var(--pink);font-weight:600}
+li.exp .meta .st{color:var(--sky)}
+.nota{font-size:15px;color:#dbe9f6;white-space:pre-wrap;overflow-wrap:anywhere}
+.tg{font-size:13px;color:var(--sky)}
+.ia{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ia button,.ia a{min-height:38px;font-size:14px;padding:0 10px}
+.ia a{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;text-decoration:none}
+.del{color:var(--pink)}
+.empty{color:var(--soft);text-align:center;padding:30px 10px;border:1px dashed var(--line);border-radius:14px}
+</style>
+<ul id="lista"></ul>
+<p class="empty hide" id="vacio"></p>
+</div>
+
+<style>
+#vEtq{margin-top:18px}
+.idx{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
+.idx button{flex:none;min-height:38px;font-size:14px;border-radius:99px}
+.grp{margin:22px 0 0}
+.grp h3{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font-size:24px;font-weight:600;line-height:1.1;color:var(--sky)}
+.grp h3 small{font-size:14px;color:var(--soft);font-weight:400}
+.grp ul{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.grp li{background:none;border:0;border-radius:0;border-top:1px solid var(--line);padding:10px 14px;gap:2px}
+.grp li:first-child{border-top:0}
+.share{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
+.share h2{margin:0;font-size:22px;font-weight:600}
+.share p{margin:0;font-size:15px;color:var(--soft)}
+</style>
+<div id="vEtq" class="hide">
+  <label class="chk"><input type="checkbox" id="vNotas"> Mostrar notas</label>
+  <nav class="idx" id="idx" aria-label="Etiquetas"></nav>
+  <div id="grupos"></div>
+  <p class="empty hide" id="vacioE">Aún no hay marcadores.</p>
+  <section class="share" aria-labelledby="hSh">
+    <h2 id="hSh">Página para compartir</h2>
+    <p>Elige qué etiquetas incluir; si no marcas ninguna, salen todas. Puedes descargarla, o publicarla sola en tu web desde «Conexión con GitHub y ajustes».</p>
+    <label>Título de la página<input id="shTit"></label>
+    <div class="chips" id="shTags"></div>
+    <label class="chk"><input type="checkbox" id="shNotas"> Incluir mis notas</label>
+    <div class="acts"><button type="button" class="pri" id="shBtn">Descargar página (.html)</button><span class="msg" id="shMsg" role="status"></span></div>
+  </section>
+</div>
+
+<style>
+.exp-box{margin-top:28px;background:var(--sky);color:#0a2540;border-radius:16px;padding:18px;display:grid;gap:12px}
+.exp-box h2{margin:0;font-size:26px;font-weight:600;line-height:1.1}
+.exp-box p{margin:0;font-size:15px}
+.exp-box button{background:#0a2540;color:#fff;border-color:#0a2540}
+.exp-box button.alt{background:transparent;color:#0a2540;border-color:#0a2540}
+.exp-box label{color:#0a2540}
+.exp-box input{background:#fff;color:#0a2540;border-color:#0a2540}
+.exp-box .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){.exp-box .row{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px}
+.chk input{width:22px;min-height:22px}
+</style>
+<section class="exp-box" aria-labelledby="hExp">
+  <h2 id="hExp">Importar y exportar</h2>
+  <div class="acts"><button type="button" id="iBtn">Importar JSON (wallabag o copia)</button><input type="file" id="iFile" accept=".json,application/json" class="hide"></div>
+  <label class="chk"><input type="checkbox" id="cObs"> Activar envío a Obsidian</label>
+  <div class="acts"><button type="button" class="alt" id="eJson">Copia de seguridad (.json)</button></div>
+  <div class="obs" style="display:grid;gap:12px">
+  <p>Cada marcador sale como una nota .md con propiedades YAML. Descomprime el .zip dentro de la carpeta de tu bóveda que elijas. No se modifica ninguna nota que ya tengas.</p>
+  <div class="row">
+    <label>Carpeta sugerida dentro de la bóveda<input id="cCarp"></label>
+    <label>Etiquetas fijas en todas las notas<input id="cTags"></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="cMarcar" checked> Marcar como enviados tras descargar</label>
+  <div class="acts">
+    <button type="button" id="eZip">Enviar los no enviados (.zip)</button>
+    <button type="button" class="alt" id="eIdx">Nota índice única (.md)</button>
+    <button type="button" class="alt" id="eCopy">Copiar índice</button>
+  </div>
+  </div>
+  <p id="eMsg" role="status"></p>
+</section>
+
+<style>
+.cfg{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0 16px}
+.cfg summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:18px}
+.cfg .in{display:grid;gap:12px;padding-bottom:16px}
+.cfg p{margin:0;font-size:15px;color:var(--soft)}
+.cfg h3{margin:10px 0 0;font-size:17px}
+.bm{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--pink);color:#0a2540;font-weight:700;text-decoration:none}
+</style>
+<details class="cfg" id="ajustes">
+  <summary>Conexión con GitHub y ajustes</summary>
+  <div class="in">
+    <p>Tus marcadores se guardan en un archivo <code>marcadores.json</code> de un repositorio privado tuyo. El token se queda solo en este dispositivo.</p>
+    <div class="row">
+      <label>Usuario de GitHub<input id="gOwner" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Repositorio privado de datos<input id="gRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    </div>
+    <label>Token de acceso (fine-grained, permiso «Contents: read and write»)<input id="gTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <div class="acts"><button type="button" class="pri" id="gOk">Guardar y conectar</button><button type="button" id="gOut">Olvidar token en este dispositivo</button><span class="msg" id="gMsg" role="status"></span></div>
+
+    <h3>Página pública que se actualiza sola</h3>
+    <p>Publica en tu web de GitHub Pages los enlaces de las etiquetas marcadas en «Página para compartir» (pestaña Por etiquetas). Necesita que el token tenga también permiso sobre el repositorio de la app.</p>
+    <div class="row">
+      <label>Repositorio público de la app<input id="pRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="chk" style="align-self:end"><input type="checkbox" id="pOn"> Actualizar automáticamente</label>
+    </div>
+    <div class="acts"><button type="button" id="pNow">Publicar ahora</button><a id="pLink" href="#" target="_blank" rel="noopener"></a><span class="msg" id="pMsg" role="status"></span></div>
+
+    <h3>Guardar con un clic desde el navegador del ordenador</h3>
+    <p>Arrastra este botón a la barra de marcadores. Al pulsarlo en cualquier web, se abre la app y la guarda.</p>
+    <div class="acts"><a class="bm" id="bmk" href="#">+ Marcadores</a></div>
+  </div>
+</details>
+
+<style>
+.undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;color:#0a2540;border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 30px #0008;max-width:calc(100% - 32px)}
+.undo button{min-height:38px;background:var(--pink);color:#0a2540;border:0;font-weight:700}
+</style>
+<div class="undo hide" id="undo" role="status"><span id="undoTxt"></span><button type="button" id="undoBtn">Deshacer</button></div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LSK='marcadores_v1', CFG='marcadores_cfg_v1';
+let items=[], editId=null, tagSel=null, lastDel=null, undoT=null;
+
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({carpeta:'Marcadores',tags:'marcador',obs:false},ls.get(CFG,{}));
+const aplicaObs=()=>{document.body.classList.toggle('con-obs',!!cfg.obs);$('cObs').checked=!!cfg.obs};aplicaObs();
+$('cObs').onchange=()=>{cfg.obs=$('cObs').checked;ls.set(CFG,cfg);aplicaObs();if(!cfg.obs)$('est').value='todos';render()};
+$('cCarp').value=cfg.carpeta;$('cTags').value=cfg.tags;
+$('cCarp').oninput=$('cTags').oninput=()=>{cfg.carpeta=$('cCarp').value.trim();cfg.tags=$('cTags').value;ls.set(CFG,cfg);render()};
+
+function hoy(d=new Date()){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function dominio(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}}
+function tituloDe(u){try{const x=new URL(u);const seg=x.pathname.split('/').filter(Boolean).pop();if(seg){const t=decodeURIComponent(seg).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[-_+]+/g,' ').trim();if(t&&!/^\d+$/.test(t))return t.charAt(0).toUpperCase()+t.slice(1)}return dominio(u)}catch(e){return u}}
+function normUrl(u){u=u.trim();if(u&&!/^[a-z]+:\/\//i.test(u))u='https://'+u;return u}
+function tagsDe(s){return [...new Set(String(s||'').split(',').map(t=>t.trim().replace(/^#/,'').replace(/\s+/g,'-').toLowerCase()).filter(Boolean))]}
+function nid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+/* --- almacenamiento: caché local + cola de cambios que se sube a GitHub --- */
+const QK='marcadores_cola_v1', GK='marcadores_gh_v1';
+const gh=Object.assign({owner:'mcardenosah',repo:'marcadores-datos',token:'',pub:'marcadores'},ls.get(GK,{}));
+let cola=ls.get(QK,[]), sincronizando=false, otraVez=false, tSync=null;
+const cuenta=lst=>lst.length+(lst.length===1?' cambio':' cambios');
+function setSync(t){$('sync').textContent=t}
+function aplica(lst,ops){
+  const m=new Map(lst.map(x=>[x.id,x]));
+  ops.forEach(o=>{if(o.op==='put')m.set(o.it.id,o.it);else if(o.op==='del')m.delete(o.id)});
+  return [...m.values()].sort((a,b)=>(b.creado||'').localeCompare(a.creado||''));
+}
+function encola(ops){if(!ops.length)return;cola=cola.concat(ops);ls.set(QK,cola);items=aplica(items,ops);ls.set(LSK,items);render();programa()}
+async function guardar(it){encola([{op:'put',it}])}
+async function guardarVarios(lst){encola(lst.map(it=>({op:'put',it})))}
+async function borrar(id){encola([{op:'del',id}])}
+function programa(ms=700){clearTimeout(tSync);tSync=setTimeout(sincroniza,ms)}
+
+const b64e=str=>{const by=new TextEncoder().encode(str);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s)};
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const api=(repo,path,opt={})=>fetch('https://api.github.com/repos/'+encodeURIComponent(gh.owner)+'/'+encodeURIComponent(repo)+(path?'/'+path:''),Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}));
+class ErrGH extends Error{constructor(st,m){super(m);this.st=st}}
+async function leer(repo,ruta){
+  const r=await api(repo,'contents/'+ruta);
+  if(r.status===404)return {sha:null,txt:null};
+  if(!r.ok)throw new ErrGH(r.status,'GET '+r.status);
+  const j=await r.json();
+  if(j.content&&j.encoding==='base64')return {sha:j.sha,txt:b64d(j.content)};
+  const rb=await api(repo,'git/blobs/'+j.sha);if(!rb.ok)throw new ErrGH(rb.status,'blob '+rb.status);
+  return {sha:j.sha,txt:b64d((await rb.json()).content)};
+}
+async function escribir(repo,ruta,txt,sha,msg){
+  const body={message:msg,content:b64e(txt)};if(sha)body.sha=sha;
+  const r=await api(repo,'contents/'+ruta,{method:'PUT',body:JSON.stringify(body)});
+  if(!r.ok)throw new ErrGH(r.status,'PUT '+r.status);
+  return (await r.json()).content.sha;
+}
+function hora(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+async function sincroniza(){
+  if(!gh.token){setSync(items.length?'Sin conectar a GitHub: guardado solo en este dispositivo':'Conecta tu GitHub en «Ajustes» para empezar');return}
+  if(sincronizando){otraVez=true;return}
+  if(!navigator.onLine){setSync('Sin conexión'+(cola.length?': '+cuenta(cola)+' en espera':''));return}
+  sincronizando=true;setSync(cola.length?'Subiendo '+cuenta(cola)+'…':'Sincronizando…');
+  try{
+    let hecho=false;
+    for(let intento=0;intento<4&&!hecho;intento++){
+      const {sha,txt}=await leer(gh.repo,'marcadores.json');
+      let remoto=[];if(txt){try{const j=JSON.parse(txt);remoto=Array.isArray(j)?j:(j.marcadores||[])}catch(e){throw new ErrGH(0,'El archivo marcadores.json del repositorio no es JSON válido')}}
+      const ops=cola.slice();
+      if(!ops.length){items=aplica(remoto,[]);hecho=true;break}
+      const nuevo=aplica(remoto,ops);
+      const msg=ops.length===1?(ops[0].op==='del'?'Borrar marcador':'Guardar: '+String(ops[0].it.titulo).slice(0,60)):'Sincronizar '+cuenta(ops);
+      try{await escribir(gh.repo,'marcadores.json',JSON.stringify(nuevo,null,1)+'\n',sha,msg)}
+      catch(e){if(e.st===409||e.st===422){await new Promise(r=>setTimeout(r,400*(intento+1)));continue}throw e}
+      cola=cola.slice(ops.length);ls.set(QK,cola);items=aplica(nuevo,cola);hecho=true;
+    }
+    if(!hecho)throw new ErrGH(409,'conflicto');
+    ls.set(LSK,items);render();
+    setSync(cola.length?cuenta(cola)+' pendientes de subir':'Sincronizado con GitHub · '+hora());
+    if(cfg.pubOn)publica(false).catch(()=>{});
+  }catch(e){
+    setSync(e.st===401?'El token no es válido o ha caducado: revísalo en «Ajustes»':e.st===403?'El token no tiene permiso de escritura en '+gh.repo:e.st===404?'No encuentro el repositorio '+gh.owner+'/'+gh.repo:e.st===0&&e.message?e.message:'Sin conexión con GitHub'+(cola.length?': '+cuenta(cola)+' en espera':''));
+  }finally{sincronizando=false;if(otraVez){otraVez=false;programa(300)}}
+}
+window.addEventListener('online',()=>programa(100));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')programa(200)});
+items=ls.get(LSK,[]);
+
+/* --- ajustes de GitHub --- */
+$('gOwner').value=gh.owner;$('gRepo').value=gh.repo;$('pRepo').value=gh.pub;$('gTok').value=gh.token?'••••••••':'';
+if(!gh.token)$('ajustes').open=true;
+const pubUrl=()=>'https://'+gh.owner.toLowerCase()+'.github.io/'+gh.pub+'/publico/';
+function pintaPub(){$('pOn').checked=!!cfg.pubOn;$('pLink').textContent=cfg.pubOn||cfg.pubHecha?'Ver página pública':'';$('pLink').href=pubUrl()}
+pintaPub();
+$('gOk').onclick=async()=>{
+  gh.owner=$('gOwner').value.trim();gh.repo=$('gRepo').value.trim();gh.pub=$('pRepo').value.trim()||'marcadores';
+  const t=$('gTok').value.trim();if(t&&!/^•+$/.test(t))gh.token=t;
+  ls.set(GK,gh);$('gTok').value=gh.token?'••••••••':'';pintaPub();
+  if(!gh.token){$('gMsg').textContent='Falta el token.';return}
+  $('gMsg').textContent='Comprobando…';
+  try{const r=await api(gh.repo,'');$('gMsg').textContent=r.ok?'Conectado a '+gh.owner+'/'+gh.repo+'.':r.status===401?'Token no válido.':'No encuentro '+gh.owner+'/'+gh.repo+' con ese token.';if(r.ok)sincroniza()}
+  catch(e){$('gMsg').textContent='Sin conexión.'}
+};
+$('gOut').onclick=()=>{gh.token='';ls.set(GK,gh);$('gTok').value='';$('gMsg').textContent='Token borrado de este dispositivo.';setSync('Sin conectar a GitHub')};
+$('pOn').onchange=()=>{cfg.pubOn=$('pOn').checked;ls.set(CFG,cfg);pintaPub();if(cfg.pubOn)publica(true)};
+$('pRepo').onchange=()=>{gh.pub=$('pRepo').value.trim()||'marcadores';ls.set(GK,gh);pintaPub()};
+$('pNow').onclick=()=>publica(true);
+const bmk='javascript:(()=>{window.open('+JSON.stringify(location.origin+location.pathname+'?url=')+'+encodeURIComponent(location.href)+"&title="+encodeURIComponent(document.title),"_blank")})()';
+$('bmk').setAttribute('href',bmk);$('bmk').onclick=e=>{e.preventDefault();$('gMsg').textContent='Arrástralo a la barra de marcadores en lugar de pulsarlo.'};
+
+/* --- formulario --- */
+function limpiaForm(){$('f').reset();editId=null;$('fBtn').textContent='Guardar marcador';$('fCancel').classList.add('hide')}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const url=normUrl($('fUrl').value);
+  if(!/^https?:\/\//i.test(url)){$('fMsg').textContent='El enlace debe empezar por http(s)://';return}
+  const prev=editId?items.find(x=>x.id===editId):null;
+  if(!prev&&items.some(x=>x.url===url)){$('fMsg').textContent='Ese enlace ya estaba guardado';return}
+  const it=Object.assign({},prev||{id:nid(),creado:new Date().toISOString(),fecha:hoy(),estado:'pendiente'},{
+    url,titulo:$('fTit').value.trim()||tituloDe(url),tags:tagsDe($('fTags').value),nota:$('fNota').value.trim(),dominio:dominio(url)
+  });
+  if(prev&&prev.estado==='exportado')it.estado='pendiente';
+  try{await guardar(it);$('fMsg').textContent=prev?'Cambios guardados':'Guardado';limpiaForm();$('fUrl').focus()}
+  catch(err){$('fMsg').textContent='No se pudo guardar. Inténtalo de nuevo.'}
+});
+async function rapido(){
+  const u=normUrl($('rap').value);
+  if(!/^https?:\/\/\S+\.\S+/i.test(u)){$('fMsg').textContent='Eso no parece un enlace.';return}
+  if(items.some(x=>x.url===u)){$('fMsg').textContent='Ese enlace ya estaba guardado';$('rap').value='';return}
+  try{await guardar({id:nid(),creado:new Date().toISOString(),fecha:hoy(),estado:'pendiente',url:u,titulo:tituloDe(u),tags:[],nota:'',dominio:dominio(u)});
+    $('rap').value='';$('fMsg').textContent='Guardado: '+tituloDe(u)+'. Pulsa «Editar» si quieres añadir etiquetas.'}
+  catch(e){$('fMsg').textContent='No se pudo guardar. Inténtalo de nuevo.'}
+}
+$('rap').addEventListener('paste',()=>setTimeout(rapido,0));
+$('rap').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();rapido()}});
+$('fCancel').onclick=()=>{limpiaForm();$('fMsg').textContent=''};
+$('bLote').onclick=()=>$('lote').classList.toggle('hide');
+$('loteOk').onclick=async()=>{
+  const urls=$('loteTxt').value.split(/\s+/).map(normUrl).filter(u=>/^https?:\/\/\S+\.\S+/i.test(u));
+  const ya=new Set(items.map(x=>x.url));let n=0;
+  const nuevos=[];for(const u of [...new Set(urls)]){if(ya.has(u))continue;
+    nuevos.push({id:nid(),creado:new Date().toISOString(),fecha:hoy(),estado:'pendiente',url:u,titulo:tituloDe(u),tags:tagsDe($('fTags').value),nota:'',dominio:dominio(u)});n++}
+  await guardarVarios(nuevos);
+  $('loteTxt').value='';$('lote').classList.add('hide');$('fMsg').textContent=n+' enlaces añadidos';
+};
+
+/* --- Markdown para Obsidian --- */
+const yq=s=>'"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+function nombreArchivo(it){
+  const base=String(it.titulo||'marcador').normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)||'marcador';
+  return it.fecha+' '+base+'.md';
+}
+function md(it){
+  const tags=[...new Set([...tagsDe(cfg.tags),...(it.tags||[])])];
+  return ['---','tipo: marcador','titulo: '+yq(it.titulo),'url: '+yq(it.url),'dominio: '+yq(it.dominio||dominio(it.url)),'fecha_guardado: '+it.fecha,
+    'tags:',...tags.map(t=>'  - '+t),'estado_lectura: pendiente','---','','# '+it.titulo,'','[Abrir enlace]('+it.url+')','',
+    '## Nota','',it.nota||'','','## Ideas clave','','- ',''].join('\n');
+}
+function indice(lst){
+  const g={};lst.forEach(it=>{(g[it.fecha]=g[it.fecha]||[]).push(it)});
+  const out=['---','tipo: indice-marcadores','fecha: '+hoy(),'tags:','  - marcador','---','','# Marcadores exportados el '+hoy(),''];
+  Object.keys(g).sort().reverse().forEach(f=>{out.push('## '+f,'');g[f].forEach(it=>{
+    out.push('- ['+it.titulo.replace(/[\[\]]/g,'')+']('+it.url+')'+((it.tags||[]).length?' '+it.tags.map(t=>'#'+t).join(' '):'')+(it.nota?' — '+it.nota.replace(/\n+/g,' '):''))});out.push('')});
+  return out.join('\n');
+}
+function obsUri(it){
+  const carp=(cfg.carpeta||'').replace(/^\/+|\/+$/g,'');
+  return 'obsidian://new?vault=obsidian_manuelmch&file='+encodeURIComponent((carp?carp+'/':'')+nombreArchivo(it).replace(/\.md$/,''))+'&content='+encodeURIComponent(md(it));
+}
+
+async function descargar(nombre,data){
+  try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.json$/.test(nombre)?'application/json':/\.html$/.test(nombre)?'text/html':'text/markdown'});
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return 'ok'}
+  catch(e){return 'No se pudo descargar'}
+}
+async function copiar(txt,el){
+  try{await navigator.clipboard.writeText(txt);return true}catch(e){return false}
+}
+async function marcar(lst){await guardarVarios(lst.map(it=>Object.assign({},it,{estado:'exportado',exportado:hoy()})))}
+const pend=()=>items.filter(x=>x.estado!=='exportado');
+/* --- importar: exportación JSON de wallabag (o su API) y copias de esta app --- */
+function fechaDe(v){if(!v)return hoy();const d=new Date(v);return isNaN(d)?hoy():hoy(d)}
+function deWallabag(e){
+  const url=normUrl(String(e.url||e.given_url||e.origin_url||''));
+  if(!/^https?:\/\//i.test(url))return null;
+  let tags=(e.tags||[]).map(t=>typeof t==='string'?t:(t&&(t.label||t.slug))||'');
+  tags=tagsDe(tags.join(','));
+  if(e.is_starred==1||e.is_starred===true)tags.push('favorito');
+  const notas=(e.annotations||[]).map(a=>{const q=String(a.quote||'').trim(),t=String(a.text||'').trim();return (q?'> '+q:'')+(q&&t?'\n':'')+t}).filter(Boolean);
+  const creado=e.created_at?new Date(e.created_at):new Date();
+  return {id:nid(),creado:isNaN(creado)?new Date().toISOString():creado.toISOString(),fecha:fechaDe(e.created_at),estado:'pendiente',
+    url,titulo:String(e.title||'').trim()||tituloDe(url),tags:[...new Set(tags)],nota:notas.join('\n\n'),dominio:dominio(url),
+    archivado:e.is_archived==1||e.is_archived===true,origen:'wallabag'};
+}
+function dePropio(e){
+  const url=normUrl(String(e.url||''));if(!/^https?:\/\//i.test(url))return null;
+  return {id:String(e.id||nid()).replace(/[^a-z0-9_-]/gi,'').slice(0,40)||nid(),creado:String(e.creado||new Date().toISOString()),fecha:/^\d{4}-\d\d-\d\d$/.test(e.fecha)?e.fecha:hoy(),
+    estado:e.estado==='exportado'?'exportado':'pendiente',exportado:e.exportado?String(e.exportado):undefined,url,titulo:String(e.titulo||'').trim()||tituloDe(url),
+    tags:tagsDe((e.tags||[]).join(',')),nota:String(e.nota||''),dominio:dominio(url)};
+}
+$('iBtn').onclick=()=>$('iFile').click();
+$('iFile').onchange=async()=>{
+  const f=$('iFile').files[0];$('iFile').value='';if(!f)return;
+  let raw;try{raw=JSON.parse(await f.text())}catch(e){$('eMsg').textContent='Ese archivo no es un JSON válido.';return}
+  let arr=Array.isArray(raw)?raw:(raw&&raw._embedded&&raw._embedded.items)||raw.items||raw.entries||[];
+  if(!Array.isArray(arr)||!arr.length){$('eMsg').textContent='No encuentro marcadores en ese archivo.';return}
+  const propio=arr[0]&&('titulo' in arr[0]);
+  const nuevos=[],ya=new Set(items.map(x=>x.url));let rep=0,mal=0;
+  for(const e of arr){const it=e&&typeof e==='object'?(propio?dePropio(e):deWallabag(e)):null;
+    if(!it){mal++;continue}if(ya.has(it.url)){rep++;continue}ya.add(it.url);
+    Object.keys(it).forEach(k=>it[k]===undefined&&delete it[k]);nuevos.push(it)}
+  if(!nuevos.length){$('eMsg').textContent='Nada nuevo que importar ('+rep+' ya estaban).';return}
+  await guardarVarios(nuevos);
+  $('eMsg').textContent='Importados '+nuevos.length+' marcadores'+(rep?', '+rep+' repetidos omitidos':'')+(mal?', '+mal+' sin enlace válido':'')+'.';
+};
+$('eJson').onclick=async()=>{
+  if(!items.length){$('eMsg').textContent='No hay marcadores que copiar.';return}
+  const r=await descargar('marcadores '+hoy()+'.json',JSON.stringify(items,null,2));
+  $('eMsg').textContent=r==='ok'?'Copia de seguridad con '+items.length+' marcadores descargada.':r;
+};
+
+$('eZip').onclick=async()=>{
+  const lst=pend();if(!lst.length){$('eMsg').textContent='No queda nada sin enviar.';return}
+  if(!window.JSZip){$('eMsg').textContent='No se cargó el compresor. Prueba «Nota índice única».';return}
+  const z=new JSZip();const usados=new Set();const carp=(cfg.carpeta||'Marcadores').replace(/^\/+|\/+$/g,'');
+  lst.forEach(it=>{let n=nombreArchivo(it),k=2;while(usados.has(n)){n=nombreArchivo(it).replace(/\.md$/,' '+k+++'.md')}usados.add(n);z.file(carp+'/'+n,md(it))});
+  const blob=await z.generateAsync({type:'blob'});
+  const r=await descargar('marcadores '+hoy()+'.zip',blob);
+  if(r==='ok'){if($('cMarcar').checked)await marcar(lst);$('eMsg').textContent=lst.length+' notas exportadas en la carpeta «'+carp+'» del .zip.'}else $('eMsg').textContent=r;
+};
+$('eIdx').onclick=async()=>{
+  const lst=pend();if(!lst.length){$('eMsg').textContent='No queda nada sin enviar.';return}
+  const r=await descargar('Marcadores '+hoy()+'.md',indice(lst));
+  if(r==='ok'){if($('cMarcar').checked)await marcar(lst);$('eMsg').textContent='Nota índice con '+lst.length+' enlaces descargada.'}else $('eMsg').textContent=r;
+};
+$('eCopy').onclick=async()=>{
+  const lst=pend();if(!lst.length){$('eMsg').textContent='No queda nada sin enviar.';return}
+  $('eMsg').textContent=await copiar(indice(lst))?'Índice copiado: pégalo en una nota nueva de Obsidian.':'No se pudo copiar.';
+};
+
+/* --- lista --- */
+$('q').oninput=render;$('est').onchange=render;
+function render(){
+  const q=$('q').value.trim().toLowerCase(),est=cfg.obs?$('est').value:'todos';
+  const all={};items.forEach(it=>(it.tags||[]).forEach(t=>all[t]=(all[t]||0)+1));
+  const tags=Object.keys(all).sort();
+  if(tagSel&&!all[tagSel])tagSel=null;
+  $('chips').innerHTML=tags.map(t=>'<button type="button" class="chip'+(t===tagSel?' on':'')+'" data-t="'+esc(t)+'">#'+esc(t)+' '+all[t]+'</button>').join('');
+  const lst=items.filter(it=>(est==='todos'||(est==='exportado')===(it.estado==='exportado'))&&(!tagSel||(it.tags||[]).includes(tagSel))&&(!q||[it.titulo,it.nota,it.url,(it.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+  $('nPend').textContent=pend().length;$('nTot').textContent=items.length;
+  $('lista').innerHTML=lst.map(it=>{
+    const ok=/^https?:\/\//i.test(it.url);const ex=it.estado==='exportado';
+    return '<li class="'+(ex?'exp':'')+'" data-id="'+esc(it.id)+'">'+
+      '<div class="t">'+(ok?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+esc(it.titulo)+'</a>':esc(it.titulo))+'</div>'+
+      '<div class="meta"><span>'+esc(it.dominio)+'</span><span>'+esc(it.fecha)+'</span><span class="st obs">'+(ex?'Enviado a Obsidian '+esc(it.exportado||''):'Sin enviar')+'</span></div>'+
+      (it.nota?'<div class="nota">'+esc(it.nota)+'</div>':'')+
+      ((it.tags||[]).length?'<div class="tg">'+it.tags.map(t=>'#'+esc(t)).join(' ')+'</div>':'')+
+      '<div class="ia"><button type="button" data-a="ed">Editar</button>'+
+      '<a class="obs" href="'+esc(obsUri(it))+'">Mandar a Obsidian</a>'+
+      '<button type="button" class="obs" data-a="md">Descargar .md</button><button type="button" class="obs" data-a="cp">Copiar Markdown</button>'+
+      (ex?'<button type="button" class="obs" data-a="pe">Marcar sin enviar</button>':'<button type="button" class="obs" data-a="ex">Marcar enviado</button>')+
+      '<button type="button" class="del" data-a="del">Borrar</button></div></li>'}).join('');
+  const v=$('vacio');
+  if(lst.length){v.classList.add('hide')}else{v.classList.remove('hide');v.textContent=items.length?'Nada coincide con este filtro.':'Aún no hay marcadores. Pega un enlace arriba para empezar.'}
+  if(!$('vEtq').classList.contains('hide'))renderEtq();
+}
+function grupos(lst){
+  const g={};lst.forEach(it=>{const ts=(it.tags||[]).length?it.tags:['sin etiqueta'];ts.forEach(t=>(g[t]=g[t]||[]).push(it))});
+  return Object.keys(g).sort((a,b)=>a==='sin etiqueta'?1:b==='sin etiqueta'?-1:a.localeCompare(b,'es')).map(t=>[t,g[t].sort((a,b)=>a.titulo.localeCompare(b.titulo,'es'))]);
+}
+function renderEtq(){
+  const gs=grupos(items),notas=$('vNotas').checked;
+  $('vacioE').classList.toggle('hide',items.length>0);
+  $('idx').innerHTML=gs.map(([t,l],i)=>'<button type="button" data-g="g'+i+'">#'+esc(t)+' '+l.length+'</button>').join('');
+  $('grupos').innerHTML=gs.map(([t,l],i)=>'<section class="grp" id="g'+i+'"><h3>#'+esc(t)+' <small>'+l.length+(l.length===1?' enlace':' enlaces')+'</small></h3><ul>'+
+    l.map(it=>'<li><div class="t">'+(/^https?:\/\//i.test(it.url)?'<a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+esc(it.titulo)+'</a>':esc(it.titulo))+'</div>'+
+      '<div class="meta"><span>'+esc(it.dominio)+'</span><span>'+esc(it.fecha)+'</span></div>'+(notas&&it.nota?'<div class="nota">'+esc(it.nota)+'</div>':'')+'</li>').join('')+'</ul></section>').join('');
+  const all=[...new Set(items.flatMap(it=>it.tags||[]))].sort((a,b)=>a.localeCompare(b,'es'));
+  const sel=new Set(cfg.compartir||[]);
+  $('shTags').innerHTML=all.map(t=>'<button type="button" class="chip'+(sel.has(t)?' on':'')+'" data-t="'+esc(t)+'" aria-pressed="'+sel.has(t)+'">#'+esc(t)+'</button>').join('');
+}
+function vista(v){const e=v==='etq';$('vLista').classList.toggle('hide',e);$('vEtq').classList.toggle('hide',!e);
+  $('tLista').classList.toggle('on',!e);$('tEtq').classList.toggle('on',e);$('tLista').setAttribute('aria-selected',!e);$('tEtq').setAttribute('aria-selected',e);if(e)renderEtq()}
+$('tLista').onclick=()=>vista('lista');$('tEtq').onclick=()=>vista('etq');
+$('vNotas').onchange=renderEtq;
+$('idx').onclick=e=>{const b=e.target.closest('[data-g]');if(b)document.getElementById(b.dataset.g).scrollIntoView({block:'start'})};
+$('shTit').value=cfg.shTit||'Enlaces de Biología y Geología';
+$('shTit').oninput=()=>{cfg.shTit=$('shTit').value;ls.set(CFG,cfg)};
+$('shTags').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const s=new Set(cfg.compartir||[]);s.has(b.dataset.t)?s.delete(b.dataset.t):s.add(b.dataset.t);cfg.compartir=[...s];ls.set(CFG,cfg);renderEtq()};
+function paginaCompartir(){
+  const sel=new Set(cfg.compartir||[]),notas=$('shNotas').checked,tit=$('shTit').value.trim()||'Enlaces';
+  const lst=sel.size?items.filter(it=>(it.tags||[]).some(t=>sel.has(t))).map(it=>Object.assign({},it,{tags:it.tags.filter(t=>sel.has(t))})):items;
+  const gs=grupos(lst);
+  const body=gs.map(([t,l],i)=>'<section id="g'+i+'"><h2>#'+esc(t)+' <small>'+l.length+'</small></h2><ul>'+l.map(it=>'<li>'+(/^https?:\/\//i.test(it.url)?'<a href="'+esc(it.url)+'" rel="noopener">'+esc(it.titulo)+'</a>':esc(it.titulo))+'<span>'+esc(it.dominio)+'</span>'+(notas&&it.nota?'<p>'+esc(it.nota)+'</p>':'')+'</li>').join('')+'</ul></section>').join('');
+  return {n:lst.length,html:'<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(tit)+'</title><style>'+
+  ':root{color-scheme:light dark}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:#0a2540;color:#fff}main{max-width:900px;margin:0 auto;padding:24px 16px 60px}'+
+  'h1{font-weight:300;font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px}.upd{color:#b9d3ea;margin:0 0 16px;font-size:14px}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}'+
+  'nav a{color:#0a2540;background:#8fd3ff;border-radius:99px;padding:6px 12px;text-decoration:none;font-size:14px;font-weight:600}h2{color:#8fd3ff;font-size:22px;margin:28px 0 8px}h2 small{color:#b9d3ea;font-weight:400;font-size:14px}'+
+  'ul{list-style:none;margin:0;padding:0;background:#11335a;border-radius:14px;overflow:hidden}li{padding:10px 14px;border-top:1px solid #24507f}li:first-child{border-top:0}'+
+  'li a{color:#fff;font-weight:600;overflow-wrap:anywhere}li span{display:block;font-size:13px;color:#b9d3ea}li p{margin:4px 0 0;font-size:15px;color:#dbe9f6;white-space:pre-wrap}</style></head><body><main>'+
+  '<h1>'+esc(tit)+'</h1><p class="upd">'+lst.length+' enlaces · actualizado el '+hoy()+'</p><nav>'+gs.map(([t],i)=>'<a href="#g'+i+'">#'+esc(t)+'</a>').join('')+'</nav>'+body+'</main></body></html>\n'};
+}
+$('shNotas').checked=!!cfg.shNotas;$('shNotas').onchange=()=>{cfg.shNotas=$('shNotas').checked;ls.set(CFG,cfg);if(cfg.pubOn)publica(false)};
+async function publica(avisar){
+  if(!gh.token){if(avisar)$('pMsg').textContent='Primero conecta tu GitHub.';return}
+  const p=paginaCompartir();
+  const clave=JSON.stringify([gh.owner,gh.pub,p.html.replace(/actualizado el \d{4}-\d\d-\d\d/,'')]);
+  if(!avisar&&clave===ls.get('marcadores_pub_v1',''))return;
+  if(avisar)$('pMsg').textContent='Publicando…';
+  try{
+    const {sha,txt}=await leer(gh.pub,'publico/index.html');
+    if(txt!==p.html)await escribir(gh.pub,'publico/index.html',p.html,sha,'Actualizar página pública de marcadores');
+    ls.set('marcadores_pub_v1',clave);cfg.pubHecha=true;ls.set(CFG,cfg);pintaPub();
+    if(avisar)$('pMsg').textContent='Publicada con '+p.n+' enlaces. GitHub Pages tarda uno o dos minutos en mostrarla.';
+  }catch(e){if(avisar)$('pMsg').textContent=e.st===403||e.st===404?'El token no tiene permiso sobre '+gh.owner+'/'+gh.pub+'.':'No se pudo publicar ahora.'}
+}
+$('shTags').addEventListener('click',()=>{if(cfg.pubOn)setTimeout(()=>publica(false),0)});
+$('shTit').addEventListener('change',()=>{if(cfg.pubOn)publica(false)});
+$('shBtn').onclick=async()=>{
+  const p=paginaCompartir();if(!p.n){$('shMsg').textContent='No hay enlaces con esas etiquetas.';return}
+  const nom=($('shTit').value.trim()||'enlaces').normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu,' ').replace(/\s+/g,' ').trim().slice(0,60)||'enlaces';
+  const r=await descargar(nom+'.html',p.html);
+  $('shMsg').textContent=r==='ok'?'Página con '+p.n+' enlaces descargada.':r;
+};
+$('chips').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tagSel=tagSel===b.dataset.t?null:b.dataset.t;render()};
+$('lista').onclick=async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const li=b.closest('li'),it=items.find(x=>x.id===li.dataset.id);if(!it)return;
+  const a=b.dataset.a,old=b.textContent;
+  const flash=t=>{b.textContent=t;setTimeout(()=>{b.textContent=old},1600)};
+  if(a==='md'){const r=await descargar(nombreArchivo(it),md(it));flash(r==='ok'?'Descargado':'No se pudo')}
+  else if(a==='cp'){flash(await copiar(md(it))?'Copiado':'No se pudo')}
+  else if(a==='ed'){editId=it.id;$('fUrl').value=it.url;$('fTit').value=it.titulo;$('fTags').value=(it.tags||[]).join(', ');$('fNota').value=it.nota||'';$('fBtn').textContent='Guardar cambios';$('fCancel').classList.remove('hide');$('f').scrollIntoView({block:'start'});$('fUrl').focus()}
+  else if(a==='ex'){await marcar([it])}
+  else if(a==='pe'){await guardar(Object.assign({},it,{estado:'pendiente'})).catch(()=>{})}
+  else if(a==='del'){
+    lastDel=it;await borrar(it.id).catch(()=>{});
+    $('undoTxt').textContent='Borrado: '+it.titulo.slice(0,40);$('undo').classList.remove('hide');
+    clearTimeout(undoT);undoT=setTimeout(()=>{$('undo').classList.add('hide');lastDel=null},6000);
+  }
+};
+$('undoBtn').onclick=async()=>{if(lastDel){await guardar(lastDel).catch(()=>{});lastDel=null}$('undo').classList.add('hide')};
+render();
+
+/* --- enlaces recibidos: ?url=…&title=… (botón del navegador, Atajo de iOS, menú Compartir de Android) --- */
+(()=>{
+  const q=new URLSearchParams(location.search);
+  if(!q.has('url')&&!q.has('text'))return;
+  const m=((q.get('url')||'')+' '+(q.get('text')||'')).match(/https?:\/\/[^\s<>"]+/i);
+  history.replaceState(null,'',location.pathname);
+  if(!m){$('fMsg').textContent='No encontré ningún enlace en lo compartido.';return}
+  const u=m[0].replace(/[).,;]+$/,'');
+  if(items.some(x=>x.url===u)){$('fMsg').textContent='Ese enlace ya estaba guardado.';return}
+  const t=(q.get('title')||'').trim();
+  guardar({id:nid(),creado:new Date().toISOString(),fecha:hoy(),estado:'pendiente',url:u,titulo:t||tituloDe(u),tags:tagsDe(q.get('tags')||''),nota:'',dominio:dominio(u)});
+  $('fMsg').textContent='Guardado: '+(t||tituloDe(u))+'. Pulsa «Editar» si quieres añadir etiquetas.';
+})();
+sincroniza();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
